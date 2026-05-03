@@ -1,0 +1,31 @@
+services:
+  redis:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      LIMITER_ALGORITHM: token_bucket
+      USER_RATE_PER_SECOND: 20
+      USER_BURST_CAPACITY: 100
+      GLOBAL_RATE_PER_SECOND: 5000
+      GLOBAL_BURST_CAPACITY: 10000
+      USER_WINDOW_LIMIT: 100
+      GLOBAL_WINDOW_LIMIT: 10000
+      WINDOW_SECONDS: 60
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
